@@ -42,7 +42,6 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const dropZone = $('dropZone');
 const fileInput = $('fileInput');
-const workspace = $('workspace');
 const videoList = $('videoList');
 const analysisStatus = $('analysisStatus');
 const processBtn = $('processBtn');
@@ -296,6 +295,8 @@ function statusChip(item) {
 }
 
 function renderSummary() {
+  syncQueueControls();
+  addMoreBtn.hidden = !state.files.length;
   if (!state.processing) {
     processBtn.textContent = state.files.length && state.files.every((item) => item.readyMp4)
       ? '批量命名并导出' : '批量命名并压制';
@@ -360,7 +361,7 @@ function renderVideoList() {
   });
 
   if (!visibleCount) {
-    videoList.innerHTML = `<div class="empty-preview">${state.files.length ? '当前没有异常素材。' : '还没有素材，请继续添加视频。'}</div>`;
+    videoList.innerHTML = `<div class="empty-preview">${state.files.length ? '当前没有异常素材。' : '选择视频后可查看逐条命名预览。'}</div>`;
   }
   videoList.querySelectorAll('[data-remove]').forEach((button) => {
     button.addEventListener('click', () => removeFile(Number(button.dataset.remove)));
@@ -394,11 +395,6 @@ function removeFile(index) {
   state.files.splice(index, 1);
   syncRecognizedNaming();
   renderVideoList();
-  if (!state.files.length) {
-    workspace.hidden = true;
-    dropZone.hidden = false;
-    fileInput.value = '';
-  }
 }
 
 function clearFiles() {
@@ -407,8 +403,6 @@ function clearFiles() {
   state.files = [];
   syncRecognizedNaming();
   renderVideoList();
-  workspace.hidden = true;
-  dropZone.hidden = false;
   fileInput.value = '';
 }
 
@@ -753,8 +747,6 @@ async function addFiles(fileList, prepared = new Map()) {
       error: null, processError: null, progress: 0,
     });
   }
-  dropZone.hidden = true;
-  workspace.hidden = false;
   fileInput.value = '';
   syncRecognizedNaming();
   renderVideoList();
@@ -812,10 +804,17 @@ function validateBeforeProcess(requireNaming) {
   return '';
 }
 
+function syncQueueControls() {
+  const disabled = !state.files.length || state.processing || state.translating;
+  for (const control of [clearBtn, processBtn, compressOnlyBtn, exportOnlyBtn]) control.disabled = disabled;
+  onlyIssues.disabled = !state.files.length;
+}
+
 function syncBusyControls() {
   const busy = state.processing || state.translating;
-  const controls = [fileInput, clearBtn, addMoreBtn, processBtn, compressOnlyBtn, exportOnlyBtn, translateThemeBtn, ...Object.values(fields)];
+  const controls = [fileInput, $('chooseBtn'), addMoreBtn, translateThemeBtn, ...Object.values(fields)];
   for (const control of controls) control.disabled = busy;
+  syncQueueControls();
   for (const dropdown of historyDropdowns.values()) dropdown.setDisabled(busy);
   document.querySelectorAll('.preset-card input, .remove-button').forEach((control) => { control.disabled = busy; });
 }
@@ -1113,7 +1112,7 @@ fileInput.addEventListener('change', (event) => addFiles(event.target.files));
 }));
 dropZone.addEventListener('drop', (event) => addFiles(event.dataTransfer.files));
 dropZone.addEventListener('click', (event) => {
-  if (!event.target.closest('button, label')) fileInput.click();
+  if (event.target !== fileInput) fileInput.click();
 });
 
 function resetAdditionalDropZone() {
@@ -1315,7 +1314,7 @@ const subtitleWorkspace = setupSubtitles({
   },
 });
 setupAppUpdates({
-  hasWork: () => state.files.length > 0 || state.completedOutputs.length > 0 || subtitleOutputs.length > 0 || subtitleWorkspace.hasWork() || videoNamingWorkspace.hasWork(),
+  hasWork: () => state.files.length > 0 || namingOverrides.size > 0 || state.completedOutputs.length > 0 || subtitleOutputs.length > 0 || subtitleWorkspace.hasWork() || videoNamingWorkspace.hasWork(),
   isProcessing: () => state.processing || state.translating || subtitleWorkspace.isProcessing() || videoNamingWorkspace.isBusy(),
 });
 window.addEventListener('beforeunload', () => {

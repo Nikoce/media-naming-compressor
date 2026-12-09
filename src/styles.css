@@ -133,20 +133,7 @@ h1 {
 }
 
 .drop-card.dragover { border-color: var(--accent); background: #f8fdfa; }
-.drop-icon {
-  width: 50px;
-  height: 50px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 13px;
-  border: 1px solid #c8e1d6;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 28px;
-}
 .drop-title { font-size: 21px; font-weight: 800; }
-.drop-copy { margin: 7px 0 17px; color: var(--muted); font-size: 13px; }
 
 .workspace { min-width: 0; display: grid; gap: 12px; }
 .panel { min-width: 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
@@ -442,7 +429,7 @@ h1 {
 .empty-preview { padding: 30px; border: 1px dashed var(--line-strong); border-radius: 7px; color: var(--muted); font-size: 13px; text-align: center; }
 
 @media (max-width: 1350px) {
-  .form-grid-one-line { grid-template-columns: repeat(8, minmax(132px, 1fr)); overflow-x: auto; padding-bottom: 5px; }
+  .form-grid-one-line { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .compress-layout { grid-template-columns: 1fr; }
   .action-row { width: 100%; min-width: 0; justify-items: start; }
   .notice { max-width: none; text-align: left; }
@@ -494,6 +481,8 @@ h1 {
 }
 
 @media (max-width: 520px) {
+  .form-grid-one-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preview-heading { flex-direction: column; }
   .subtitle-flow, .subtitle-upload-actions { grid-template-columns: 1fr; }
   .subtitle-style-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .subtitle-style-demo { min-height: 54px; font-size: 16px; }

@@ -27,17 +27,13 @@
       <a href="#subtitles" id="subtitleNav">自动字幕</a>
     </nav>
 
-    <div id="namingPage">
+    <section id="namingPage" class="workspace" aria-labelledby="namingNav">
+      <div class="drop-card" id="dropZone">
+        <input id="fileInput" type="file" accept="video/*,.mkv,.avi,.webm,.mov,.m4v" multiple hidden />
+        <div class="drop-title">拖入要命名与压制的 Hook 视频</div>
+        <button class="ghost-button file-choose-button" id="chooseBtn" type="button">选择视频</button>
+      </div>
 
-    <section class="drop-card" id="dropZone">
-      <input id="fileInput" type="file" accept="video/*,.mkv,.avi,.webm,.mov,.m4v" multiple hidden />
-      <div class="drop-icon" aria-hidden="true">＋</div>
-      <div class="drop-title">拖入视频文件</div>
-      <div class="drop-copy">支持批量选择，文件只保留在当前浏览器</div>
-      <label class="ghost-button file-choose-button" id="chooseBtn" for="fileInput">选择视频</label>
-    </section>
-
-    <section class="workspace" id="workspace" hidden>
       <section class="panel naming-panel">
         <div class="panel-heading compact-heading">
           <div>
@@ -140,9 +136,9 @@
           <div class="action-row">
             <div class="notice" id="notice">默认使用 WebCodecs 极速压制，不兼容的素材会自动切换 FFmpeg。</div>
             <div class="process-actions">
-              <button class="secondary-button" id="compressOnlyBtn" type="button">仅压制（保留原名）</button>
-              <button class="secondary-button" id="exportOnlyBtn" type="button" title="按命名规则导出原视频，保留原格式，不做压制">仅导出</button>
-              <button class="primary-button" id="processBtn" type="button">批量命名并压制</button>
+              <button class="secondary-button" id="compressOnlyBtn" type="button" disabled>仅压制（保留原名）</button>
+              <button class="secondary-button" id="exportOnlyBtn" type="button" title="按命名规则导出原视频，保留原格式，不做压制" disabled>仅导出</button>
+              <button class="primary-button" id="processBtn" type="button" disabled>批量命名并压制</button>
             </div>
           </div>
           <div class="subtitle-transfer-report" id="subtitleTransferReport" role="status" hidden></div>
@@ -163,7 +159,6 @@
         <div id="results" class="results"></div>
       </section>
     </section>
-    </div>
 
     <section id="videoNamingPage" class="workspace" hidden aria-labelledby="videoNamingNav">
       <div class="drop-card" data-video-drop>
