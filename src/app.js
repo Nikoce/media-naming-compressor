@@ -1244,7 +1244,7 @@ function syncPage() {
   $('namingNav').classList.toggle('active', !subtitles && !videoNaming);
   $('videoNamingNav').classList.toggle('active', videoNaming);
   $('subtitleNav').classList.toggle('active', subtitles);
-  const title = subtitles ? '自动字幕' : videoNaming ? '视频命名与压缩' : '批量命名与压制';
+  const title = document.querySelector('.page-nav a.active').textContent;
   document.title = `${title}｜素材工作台`;
 }
 window.addEventListener('hashchange', syncPage);
@@ -1265,7 +1265,7 @@ const videoNamingWorkspace = setupVideoNaming($('videoNamingPage'), {
       try {
         return await transcodeWithMediaBunny(item, preset, name, reportProgress, true);
       } catch (error) {
-        console.warn('视频命名与压缩切换到 FFmpeg', error);
+        console.warn('成片命名与压制切换到 FFmpeg', error);
         return transcodeWithFFmpeg(await ensureFFmpeg(), item, preset, name, reportProgress);
       }
     });
