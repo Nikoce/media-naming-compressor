@@ -82,7 +82,9 @@ try {
   console.log(`${engineInfo}, H.264 + AAC, ${result.format.duration}s, ${buffer.length} → ${result.format.size} bytes`);
   const zipEvent = page.waitForEvent('download');
   await root.locator('[data-video-zip]').click();
-  const zip = await JSZip.loadAsync(await readFile(await (await zipEvent).path()));
+  const archive = await zipEvent;
+  assert.equal(archive.suggestedFilename(), '261201-Goods-May.zip');
+  const zip = await JSZip.loadAsync(await readFile(await archive.path()));
   assert.deepEqual(Object.keys(zip.files), expected);
   await page.locator('#namingNav').click();
   assert.equal(await page.locator('#videoList .generated-name').innerText(), oldName);

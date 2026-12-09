@@ -208,6 +208,8 @@ export function setupVideoNaming(root, { readMetadata, compress, todayYYMMDD, tr
           item.output = await compress(item, preset, rows[i].name, (progress) => {
             if (Number.isFinite(progress)) status.textContent = `${message} · ${Math.round(progress * 100)}%`;
           });
+          const { date, product, maker } = rows[i].values;
+          item.output.zipName = `${date}-${product}-${maker}.zip`;
         } catch (error) {
           item.compressError = error.message || '压缩失败';
         }
@@ -225,9 +227,10 @@ export function setupVideoNaming(root, { readMetadata, compress, todayYYMMDD, tr
     render();
     try {
       const zip = new JSZip();
-      for (const { output } of items) if (output) zip.file(output.outputName, output.blob);
+      const outputs = items.map((item) => item.output).filter(Boolean);
+      for (const output of outputs) zip.file(output.outputName, output.blob);
       const url = URL.createObjectURL(await zip.generateAsync({ type: 'blob', compression: 'STORE' }));
-      triggerDownload(url, `${todayYYMMDD()}-视频命名与压缩.zip`);
+      triggerDownload(url, outputs[0].zipName);
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (error) {
       status.textContent = `打包失败。 ${error.message}`;
