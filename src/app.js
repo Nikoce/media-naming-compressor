@@ -3,6 +3,7 @@ import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import JSZip from 'jszip';
 import { setupSubtitles } from './subtitles.js';
+import { setupVideoNaming } from './video-naming-page.js';
 import { burnSubtitleJob } from './caption-export.js';
 import { runMediaJob } from './media-jobs.js';
 import { durationPart, normalizeTheme, parseMediaName, resolveNamingValues } from './naming.js';
@@ -828,7 +829,7 @@ function profileFor(preset) {
   return COMPRESSION_PROFILES[preset] || COMPRESSION_PROFILES.standard;
 }
 
-async function transcodeWithMediaBunny(item, preset, outputName) {
+async function transcodeWithMediaBunny(item, preset, outputName, reportProgress = updateCompressionProgress, forceTranscode = false) {
   const profile = profileFor(preset);
   const input = new Input({
     source: new BlobSource(item.file),
@@ -868,6 +869,7 @@ async function transcodeWithMediaBunny(item, preset, outputName) {
       showWarnings: false,
       video: {
         codec: 'avc',
+        forceTranscode,
         quality: videoQuality,
         hardwareAcceleration: 'prefer-hardware',
       },
@@ -877,11 +879,11 @@ async function transcodeWithMediaBunny(item, preset, outputName) {
           : { codec: 'aac', quality: new Quality({ bitrate: profile.audioBitrate }) }
       ),
     });
-    if (!conversion.isValid) {
+    if (!conversion.isValid || (forceTranscode && conversion.discardedTracks.some(({ track }) => track.isAudioTrack()))) {
       const reasons = [...new Set(conversion.discardedTracks.map((track) => track.reason))].join(', ');
       throw new Error(`极速引擎不支持此素材${reasons ? `（${reasons}）` : ''}`);
     }
-    conversion.onProgress = updateCompressionProgress;
+    conversion.onProgress = reportProgress;
     await conversion.execute();
     if (!target.buffer?.byteLength) throw new Error('极速引擎没有生成有效文件');
     const blob = new Blob([target.buffer], { type: 'video/mp4' });
@@ -896,11 +898,11 @@ async function transcodeWithMediaBunny(item, preset, outputName) {
   }
 }
 
-async function transcodeWithFFmpeg(ffmpeg, item, preset, outputName) {
+async function transcodeWithFFmpeg(ffmpeg, item, preset, outputName, reportProgress = updateCompressionProgress) {
   const extension = (item.file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.bin').toLowerCase();
   const inputPath = `input-${item.id}${extension}`;
   const outputPath = `output-${item.id}.mp4`;
-  const onProgress = ({ progress }) => updateCompressionProgress(progress);
+  const onProgress = ({ progress }) => reportProgress(progress);
   ffmpeg.on('progress', onProgress);
   try {
     await ffmpeg.writeFile(inputPath, await fetchFile(item.file));
@@ -1233,14 +1235,42 @@ function showSubtitleTransferReport(failures = [], skipped = []) {
 }
 function syncPage() {
   const subtitles = window.location.hash === '#subtitles';
-  $('namingPage').hidden = subtitles;
+  const videoNaming = window.location.hash === '#video-naming';
+  const preview = $('subtitleVideo');
+  if (!subtitles && !preview.paused) preview.pause();
+  $('namingPage').hidden = subtitles || videoNaming;
+  $('videoNamingPage').hidden = !videoNaming;
   $('subtitlePage').hidden = !subtitles;
-  $('namingNav').classList.toggle('active', !subtitles);
+  $('namingNav').classList.toggle('active', !subtitles && !videoNaming);
+  $('videoNamingNav').classList.toggle('active', videoNaming);
   $('subtitleNav').classList.toggle('active', subtitles);
-  document.title = subtitles ? '自动字幕｜素材工作台' : '批量命名与压制｜素材工作台';
+  const title = subtitles ? '自动字幕' : videoNaming ? '视频命名与压缩' : '批量命名与压制';
+  document.title = `${title}｜素材工作台`;
 }
 window.addEventListener('hashchange', syncPage);
 syncPage();
+const videoNamingWorkspace = setupVideoNaming($('videoNamingPage'), {
+  todayYYMMDD, triggerDownload, formatFileSize,
+  async readMetadata(file) {
+    let data = await readMediaBunnyMetadata(file).catch(() => null);
+    if (!data?.duration || !data.width || !data.height) {
+      const fallback = await readBrowserMetadata(file).catch(() => null);
+      data = fallback?.duration && fallback.width && fallback.height ? { ...data, ...fallback } : await probeWithFFmpeg(file);
+    }
+    if (!data.duration || !data.width || !data.height) throw new Error('无法读取视频的时长或尺寸。');
+    return data;
+  },
+  compress(item, preset, name, reportProgress) {
+    return runMediaJob(async () => {
+      try {
+        return await transcodeWithMediaBunny(item, preset, name, reportProgress, true);
+      } catch (error) {
+        console.warn('视频命名与压缩切换到 FFmpeg', error);
+        return transcodeWithFFmpeg(await ensureFFmpeg(), item, preset, name, reportProgress);
+      }
+    });
+  },
+});
 const subtitleWorkspace = setupSubtitles({
   ensureFFmpeg,
   async onSend(job) {
@@ -1285,8 +1315,8 @@ const subtitleWorkspace = setupSubtitles({
   },
 });
 setupAppUpdates({
-  hasWork: () => state.files.length > 0 || state.completedOutputs.length > 0 || subtitleOutputs.length > 0 || subtitleWorkspace.hasWork(),
-  isProcessing: () => state.processing || state.translating || subtitleWorkspace.isProcessing(),
+  hasWork: () => state.files.length > 0 || state.completedOutputs.length > 0 || subtitleOutputs.length > 0 || subtitleWorkspace.hasWork() || videoNamingWorkspace.hasWork(),
+  isProcessing: () => state.processing || state.translating || subtitleWorkspace.isProcessing() || videoNamingWorkspace.isBusy(),
 });
 window.addEventListener('beforeunload', () => {
   releaseOutputs();

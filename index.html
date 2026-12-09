@@ -23,6 +23,7 @@
 
     <nav class="page-nav" aria-label="工具页面">
       <a href="#naming" id="namingNav">批量命名与压制</a>
+      <a href="#video-naming" id="videoNamingNav">视频命名与压缩</a>
       <a href="#subtitles" id="subtitleNav">自动字幕</a>
     </nav>
 
@@ -163,6 +164,49 @@
       </section>
     </section>
     </div>
+
+    <section id="videoNamingPage" class="workspace" hidden aria-label="视频命名与压缩">
+      <div class="drop-card" data-video-drop>
+        <input id="videoNamingFiles" type="file" accept="video/*,.mkv,.avi,.webm,.mov,.m4v" multiple hidden />
+        <div class="drop-title">拖入要命名与压缩的视频</div>
+        <label class="ghost-button file-choose-button" for="videoNamingFiles">选择视频</label>
+      </div>
+      <section class="panel">
+        <div class="panel-heading compact-heading"><h2>视频命名字段</h2><button type="button" data-video-reset class="text-button">恢复自动识别</button></div>
+        <div class="video-naming-fields" data-video-fields>
+          <label class="field auto-field"><span>日期</span><input name="date" readonly /></label>
+          <label class="field"><span>产品 P</span><input name="product" placeholder="产品名" /></label>
+          <label class="field"><span>模板 T</span><select name="template"><option value="">按素材识别</option></select></label>
+          <label class="field"><span>片头 H</span><input name="theme" placeholder="NA" /></label>
+          <div class="field">
+            <div class="field-heading"><label for="videoCreative">画面要素 C</label><button type="button" data-video-translate class="translate-button" aria-label="画面要素中英互译">中 ⇄ EN</button></div>
+            <input id="videoCreative" name="creative" placeholder="例如 Market-Food" />
+          </div>
+          <label class="field"><span>情绪 E</span><select name="emotion"><option value="">按素材识别</option><option value="omit">不加情绪标签</option></select></label>
+          <label class="field auto-field"><span>时长 VL</span><input name="duration" readonly placeholder="按视频读取" /></label>
+          <label class="field auto-field"><span>尺寸 S</span><input name="ratio" readonly placeholder="按视频读取" /></label>
+          <label class="field"><span>语言 L</span><input name="language" placeholder="例如 en" /></label>
+          <label class="field"><span>制作人 D</span><input name="maker" placeholder="英文名" /></label>
+          <label class="field"><span>工时 M</span><input name="productionTime" placeholder="例如 0.5" /></label>
+          <label class="field"><span>备注 X</span><input name="extra" placeholder="NA" /></label>
+        </div>
+        <p class="naming-recognition-note">字段默认逐条识别。手动填写或选择会应用到整批视频。</p>
+      </section>
+      <section class="panel">
+        <div class="panel-heading compact-heading"><h2>命名预览</h2><button type="button" data-video-clear class="text-button">清空队列</button></div>
+        <div data-video-list class="video-list"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading compact-heading"><h2>压缩导出</h2></div>
+        <div class="video-compress-actions">
+          <label class="field"><span>压缩预设</span><select data-video-profile><option value="standard">广告标准</option><option value="quality">高质量</option><option value="small">小体积</option></select></label>
+          <button type="button" data-video-run class="primary-button">批量命名并压缩</button>
+          <button type="button" data-video-zip class="secondary-button" disabled>下载 ZIP</button>
+        </div>
+        <p data-video-status role="status" class="naming-recognition-note"></p>
+        <div data-video-results class="results-list"></div>
+      </section>
+    </section>
 
     <section id="subtitlePage" hidden>
       <div class="subtitle-layout">
